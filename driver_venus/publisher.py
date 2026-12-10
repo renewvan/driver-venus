@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 
 import paho.mqtt.client as mqtt
 
@@ -22,6 +23,8 @@ logger = logging.getLogger(__name__)
 HEALTH_TOPIC = "renewvan/venus/health"
 # Retained Driver info, same 3-segment shape; see hub schema/driver-info.schema.json.
 INFO_TOPIC = "renewvan/venus/info"
+# An unchanged value is resent this often, so history keeps a point and a lost message heals.
+HEARTBEAT_S = 300.0
 
 
 class Publisher:
@@ -32,6 +35,7 @@ class Publisher:
         # on every (re)connect. A cleared topic is dropped.
         self._identity: dict[str, object] = {}
         self._identity_lock = threading.Lock()
+        self._sent: dict[str, tuple[str | None, float]] = {}  # topic -> (payload, sent-at)
         self._client = mqtt.Client(client_id="driver-venus", clean_session=False)
         if config.username:
             self._client.username_pw_set(config.username, config.password)
@@ -41,6 +45,7 @@ class Publisher:
 
     def _on_connect(self, client, userdata, flags, rc):  # noqa: ANN001
         if rc == 0:
+            self._sent.clear()  # a new connection resends every value once
             logger.info(
                 "Connected to renewvan-bus MQTT broker %s:%s", self._config.host, self._config.port
             )
@@ -62,11 +67,16 @@ class Publisher:
     def publish(self, topic: str, payload: object) -> None:
         """Publish a retained value. `None` clears the retained topic (an
         empty retained payload), so a reading that stopped being valid
-        does not linger on the bus."""
-        if payload is None:
-            self._client.publish(topic, payload=None, qos=1, retain=True)
+        does not linger on the bus. A value the bus already holds is skipped (resent every
+        HEARTBEAT_S): Venus's keepalive re-sends every path, and every message costs the
+        mobile uplink."""
+        wire = None if payload is None else json.dumps(payload)
+        now = time.monotonic()
+        last = self._sent.get(topic)
+        if last is not None and last[0] == wire and now - last[1] < HEARTBEAT_S:
             return
-        self._client.publish(topic, payload=json.dumps(payload), qos=1, retain=True)
+        self._sent[topic] = (wire, now)
+        self._client.publish(topic, payload=wire, qos=1, retain=True)
 
     def publish_identity(self, topic: str, payload: object) -> None:
         """Publish a retained identity value (an entity instance's `driver` / `name`)

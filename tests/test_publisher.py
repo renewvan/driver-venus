@@ -149,3 +149,20 @@ def test_main_publishes_the_stamped_version_in_info(
             ("renewvan/venus/health", True),
         ]
         assert json.loads(client.published[0][1])["version"] == expected
+
+
+def test_an_unchanged_value_is_skipped_until_the_heartbeat_or_a_reconnect(
+    publisher: Publisher, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = [0.0]
+    monkeypatch.setattr(publisher_module.time, "monotonic", lambda: now[0])
+    topic = "renewvan/x/1/value"
+    for value in (1, 1, 1, 2):
+        publisher.publish(topic, value)
+    now[0] = publisher_module.HEARTBEAT_S
+    publisher.publish(topic, 2)
+    connect(publisher)
+    publisher.publish(topic, 2)
+
+    sent = [payload for t, payload, _ in publisher._client.published if t == topic]
+    assert sent == ["1", "2", "2", "2"]
