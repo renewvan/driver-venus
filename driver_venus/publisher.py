@@ -18,11 +18,10 @@ from driver_venus.config import MqttConfig
 
 logger = logging.getLogger(__name__)
 
-# 3 segments, not 4: liveness for the whole driver, so it cannot be mistaken
-# for an entity keyed by a fake `health` id.
-HEALTH_TOPIC = "renewvan/venus/health"
-# Retained Driver info, same 3-segment shape; see hub schema/driver-info.schema.json.
-INFO_TOPIC = "renewvan/venus/info"
+# Liveness for the whole driver, under the `driver` topic kind (hub ADR 0039).
+HEALTH_TOPIC = "renewvan/driver/venus/health"
+# Retained Driver info; see hub schema/driver-info.schema.json.
+INFO_TOPIC = "renewvan/driver/venus/info"
 # An unchanged value is resent this often, so history keeps a point and a lost message heals.
 HEARTBEAT_S = 300.0
 

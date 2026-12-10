@@ -59,10 +59,10 @@ def test_battery_instance_names_its_driver_once(
     send(subscriber, topic, fx.BATTERIES_TWO_BANKS)
     send(subscriber, topic, fx.BATTERIES_TWO_BANKS)
     assert publisher.identity == [
-        ("renewvan/battery/290/driver", "venus"),
-        ("renewvan/battery/512/driver", "venus"),
+        ("renewvan/entity/battery/290/driver", "venus"),
+        ("renewvan/entity/battery/512/driver", "venus"),
     ]
-    assert ("renewvan/battery/290/soc_pct", 80.0) in publisher.values
+    assert ("renewvan/entity/battery/290/soc_pct", 80.0) in publisher.values
     assert not any(t.endswith(("/driver", "/name")) for t, _ in publisher.values)
 
 
@@ -72,8 +72,8 @@ def test_solar_and_charger_instances_name_their_driver(
     send(subscriber, f"N/{PORTAL}/solarcharger/291/Yield/Power", fx.SOLAR_YIELD_POWER)
     send(subscriber, f"N/{PORTAL}/alternator/277/Dc/0/Voltage", fx.ALTERNATOR_VOLTAGE)
     assert publisher.identity == [
-        ("renewvan/solar/291/driver", "venus"),
-        ("renewvan/charger/277/driver", "venus"),
+        ("renewvan/entity/solar/291/driver", "venus"),
+        ("renewvan/entity/charger/277/driver", "venus"),
     ]
 
 
@@ -83,9 +83,9 @@ def test_custom_name_is_published_as_the_instance_name(
     send(subscriber, f"N/{PORTAL}/battery/290/ProductName", {"value": "SmartShunt"})
     send(subscriber, f"N/{PORTAL}/battery/290/CustomName", {"value": "Van"})
     assert publisher.identity == [
-        ("renewvan/battery/290/driver", "venus"),
-        ("renewvan/battery/290/name", "SmartShunt"),
-        ("renewvan/battery/290/name", "Van"),
+        ("renewvan/entity/battery/290/driver", "venus"),
+        ("renewvan/entity/battery/290/name", "SmartShunt"),
+        ("renewvan/entity/battery/290/name", "Van"),
     ]
     assert publisher.values == []
 
@@ -96,14 +96,14 @@ def test_name_is_cleared_when_the_label_goes_null(
     send(subscriber, f"N/{PORTAL}/solarcharger/291/CustomName", {"value": "Roof"})
     publisher.identity.clear()
     send(subscriber, f"N/{PORTAL}/solarcharger/291/CustomName", {"value": None})
-    assert publisher.identity == [("renewvan/solar/291/name", None)]
+    assert publisher.identity == [("renewvan/entity/solar/291/name", None)]
 
 
 def test_instance_without_a_label_gets_no_name(
     subscriber: Subscriber, publisher: RecordingPublisher
 ) -> None:
     send(subscriber, f"N/{PORTAL}/charger/289/Dc/0/Voltage", {"value": 13.2})
-    assert publisher.identity == [("renewvan/charger/289/driver", "venus")]
+    assert publisher.identity == [("renewvan/entity/charger/289/driver", "venus")]
 
 
 def test_battery_fuel_gauge_reaches_the_bus(
@@ -112,10 +112,10 @@ def test_battery_fuel_gauge_reaches_the_bus(
     send(subscriber, f"N/{PORTAL}/battery/290/Capacity", fx.CAPACITY)
     send(subscriber, f"N/{PORTAL}/battery/290/ConsumedAmphours", fx.CONSUMED_AMPHOURS)
     assert publisher.values == [
-        ("renewvan/battery/290/capacity_ah", 314.0),
-        ("renewvan/battery/290/remaining_ah", 289.2),
+        ("renewvan/entity/battery/290/capacity_ah", 314.0),
+        ("renewvan/entity/battery/290/remaining_ah", 289.2),
     ]
-    assert publisher.identity == [("renewvan/battery/290/driver", "venus")]
+    assert publisher.identity == [("renewvan/entity/battery/290/driver", "venus")]
 
 
 def test_history_flush_does_not_name_the_driver_again(
@@ -127,7 +127,7 @@ def test_history_flush_does_not_name_the_driver_again(
     publisher.identity.clear()
     publisher.values.clear()
     subscriber._flush_history()
-    assert publisher.values == [("renewvan/solar/291/yield_history_wh", [210.0])]
+    assert publisher.values == [("renewvan/entity/solar/291/yield_history_wh", [210.0])]
     assert publisher.identity == []  # already named by yield_today_wh
 
 
@@ -139,17 +139,17 @@ def test_bms_arrays_publish_once_on_the_flush_not_per_message(
         send(subscriber, f"N/{PORTAL}/battery/512/{path}", payload)
     subscriber._history_timer.cancel()
     assert not any("cell_" in t and t.endswith("s_v") for t, _ in publisher.values)
-    assert ("renewvan/battery/512/allow_charge", True) in publisher.values
-    assert ("renewvan/battery/512/charge_voltage_limit_v", 14.2) in publisher.values
-    assert ("renewvan/battery/512/cell_voltage_max_v", 3.335) in publisher.values
+    assert ("renewvan/entity/battery/512/allow_charge", True) in publisher.values
+    assert ("renewvan/entity/battery/512/charge_voltage_limit_v", 14.2) in publisher.values
+    assert ("renewvan/entity/battery/512/cell_voltage_max_v", 3.335) in publisher.values
 
     publisher.identity.clear()
     publisher.values.clear()
     subscriber._flush_history()
     assert publisher.values == [
-        ("renewvan/battery/512/cell_voltages_v", [3.331, 3.329, 3.335, 3.33]),
-        ("renewvan/battery/512/cell_balancing", [False, True, False, False]),
-        ("renewvan/battery/512/temperatures_c", [21.5, 22.0, None, None, 27.4]),
+        ("renewvan/entity/battery/512/cell_voltages_v", [3.331, 3.329, 3.335, 3.33]),
+        ("renewvan/entity/battery/512/cell_balancing", [False, True, False, False]),
+        ("renewvan/entity/battery/512/temperatures_c", [21.5, 22.0, None, None, 27.4]),
     ]
     assert publisher.identity == []  # named by the first scalar
 
@@ -164,7 +164,7 @@ def test_bms_and_solar_history_share_one_flush(
     publisher.values.clear()
     subscriber._flush_history()
     assert publisher.values == [
-        ("renewvan/solar/291/yield_history_wh", [210.0]),
-        ("renewvan/battery/512/protections", ["pack_overvoltage"]),
+        ("renewvan/entity/solar/291/yield_history_wh", [210.0]),
+        ("renewvan/entity/battery/512/protections", ["pack_overvoltage"]),
     ]
-    assert ("renewvan/battery/512/driver", "venus") in publisher.identity
+    assert ("renewvan/entity/battery/512/driver", "venus") in publisher.identity

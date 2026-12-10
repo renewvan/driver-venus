@@ -42,8 +42,8 @@ def connect(publisher: Publisher) -> FakeClient:
 def test_info_is_published_retained_immediately_before_online(publisher: Publisher) -> None:
     client = connect(publisher)
     assert client.published == [
-        ("renewvan/venus/info", INFO, True),
-        ("renewvan/venus/health", "online", True),
+        ("renewvan/driver/venus/info", INFO, True),
+        ("renewvan/driver/venus/health", "online", True),
     ]
 
 
@@ -58,27 +58,27 @@ def test_identity_is_published_retained_and_replayed_on_every_reconnect(
     publisher: Publisher,
 ) -> None:
     client = connect(publisher)
-    publisher.publish_identity("renewvan/battery/290/driver", "venus")
-    publisher.publish_identity("renewvan/battery/290/name", "Van")
+    publisher.publish_identity("renewvan/entity/battery/290/driver", "venus")
+    publisher.publish_identity("renewvan/entity/battery/290/name", "Van")
     assert client.published[-2:] == [
-        ("renewvan/battery/290/driver", '"venus"', True),
-        ("renewvan/battery/290/name", '"Van"', True),
+        ("renewvan/entity/battery/290/driver", '"venus"', True),
+        ("renewvan/entity/battery/290/name", '"Van"', True),
     ]
     client.published.clear()
     connect(publisher)
     assert client.published == [
         (INFO_TOPIC, INFO, True),
-        ("renewvan/battery/290/driver", '"venus"', True),
-        ("renewvan/battery/290/name", '"Van"', True),
+        ("renewvan/entity/battery/290/driver", '"venus"', True),
+        ("renewvan/entity/battery/290/name", '"Van"', True),
         (HEALTH_TOPIC, "online", True),
     ]
 
 
 def test_cleared_identity_is_cleared_on_the_bus_and_not_replayed(publisher: Publisher) -> None:
     client = connect(publisher)
-    publisher.publish_identity("renewvan/battery/290/name", "Van")
-    publisher.publish_identity("renewvan/battery/290/name", None)
-    assert client.published[-1] == ("renewvan/battery/290/name", None, True)
+    publisher.publish_identity("renewvan/entity/battery/290/name", "Van")
+    publisher.publish_identity("renewvan/entity/battery/290/name", None)
+    assert client.published[-1] == ("renewvan/entity/battery/290/name", None, True)
     client.published.clear()
     connect(publisher)
     assert client.published == [(INFO_TOPIC, INFO, True), (HEALTH_TOPIC, "online", True)]
@@ -145,8 +145,8 @@ def test_main_publishes_the_stamped_version_in_info(
         # paho calls on_connect once the socket is up; do it by hand.
         client.on_connect(client, None, {}, 0)
         assert [(t, r) for t, _, r in client.published] == [
-            ("renewvan/venus/info", True),
-            ("renewvan/venus/health", True),
+            ("renewvan/driver/venus/info", True),
+            ("renewvan/driver/venus/health", True),
         ]
         assert json.loads(client.published[0][1])["version"] == expected
 
@@ -156,7 +156,7 @@ def test_an_unchanged_value_is_skipped_until_the_heartbeat_or_a_reconnect(
 ) -> None:
     now = [0.0]
     monkeypatch.setattr(publisher_module.time, "monotonic", lambda: now[0])
-    topic = "renewvan/x/1/value"
+    topic = "renewvan/entity/x/1/value"
     for value in (1, 1, 1, 2):
         publisher.publish(topic, value)
     now[0] = publisher_module.HEARTBEAT_S

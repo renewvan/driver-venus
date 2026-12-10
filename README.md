@@ -18,11 +18,10 @@ same entities, so nothing downstream cares which one is in use. See
   subscriber disconnects, so the subscription is held open for the life of
   the process and a `R/<portalId>/keepalive` is sent on connect and every
   30 s so slow-changing values (a full battery's SoC) still appear.
-- **Renewvan bus** (publish only, retained): `renewvan/<entity>/<id>/*`, plus
-  driver liveness on `renewvan/venus/health` (`online`/`offline` via MQTT
-  LWT) — deliberately 3 segments, not 4, so it can't be mistaken for an
-  entity keyed by a fake `health` id.
-- **Driver info** (retained): `renewvan/venus/info`, one JSON message
+- **Renewvan bus** (publish only, retained): `renewvan/entity/<entity>/<id>/*`,
+  plus driver liveness on `renewvan/driver/venus/health` (`online`/`offline`
+  via MQTT LWT).
+- **Driver info** (retained): `renewvan/driver/venus/info`, one JSON message
   describing this driver (see [Driver info](#driver-info)). Published on **every
   connect, immediately before `online`**, so a consumer that sees `online`
   always finds info already retained. It is **never cleared**: it stays
@@ -38,11 +37,11 @@ device name and there is no static map to maintain: a van's devices are
 discovered from the feed.
 
 Every instance also publishes two retained identity topics under its own
-`renewvan/<entity>/<id>/`, for `battery`, `solar` and `charger`:
+`renewvan/entity/<entity>/<id>/`, for `battery`, `solar` and `charger`:
 
 | Topic | Payload | When |
 |---|---|---|
-| `driver` | `"venus"` (this driver's key, the `renewvan/venus/info` segment) | when the instance is first discovered, and again on every bus reconnect |
+| `driver` | `"venus"` (this driver's key, the `renewvan/driver/venus/info` segment) | when the instance is first discovered, and again on every bus reconnect |
 | `name` | the instance's label as a JSON string | Venus's `CustomName`, else its `ProductName` (`<service>/<n>/CustomName` / `ProductName`); republished when it changes and again on every bus reconnect. Cleared (empty retained payload) when Venus stops providing a usable label (null, empty or non-string). An instance Venus gives no label for publishes no `name` |
 
 The dashboard uses `driver` to attribute an instance to this driver when
@@ -191,7 +190,7 @@ values. Contract: `hub`'s `schema/driver-info.schema.json` (decision record:
 `hub/docs/adr/0011-node-manifest-and-retained-info-topic.md`).
 
 **`manifest.json`** (repo root) is the single source of the static fields:
-`driver` (`venus`, the topic key, same as `renewvan/venus/health`), `product`,
+`driver` (`venus`, the topic key, same as `renewvan/driver/venus/health`), `product`,
 `source`, `publishes` (`battery`, `solar`, `charger`: one driver, three entity
 types, which is how the dashboard attributes instances that do not name their `driver` to this driver) and
 optional `manufacturer` / `homepage`. `version` and `board_serial` are
