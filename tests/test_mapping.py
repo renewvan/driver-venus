@@ -27,24 +27,24 @@ CAPTURE = Path(__file__).parent / "fixtures" / "venus_capture_2026-10-16.json"
 
 def test_smartshunt_publishes_core_fields_under_instance_id():
     pairs = dict(map_batteries(fx.BATTERIES_SMARTSHUNT))
-    assert pairs["renewvan/battery/290/soc_pct"] == 99.30000305175781
-    assert pairs["renewvan/battery/290/voltage_v"] == 13.4399995803833
-    assert pairs["renewvan/battery/290/current_a"] == 0.6000000238418579
-    assert pairs["renewvan/battery/290/power_w"] == 8.064000129699707
+    assert pairs["renewvan/entity/battery/290/soc_pct"] == 99.30000305175781
+    assert pairs["renewvan/entity/battery/290/voltage_v"] == 13.4399995803833
+    assert pairs["renewvan/entity/battery/290/current_a"] == 0.6000000238418579
+    assert pairs["renewvan/entity/battery/290/power_w"] == 8.064000129699707
 
 
 def test_shunt_without_temperature_probe_publishes_no_temperature():
     # A shunt with no probe has no temperature; the optional property must
     # be absent rather than published as null/zero.
     pairs = dict(map_batteries(fx.BATTERIES_SMARTSHUNT))
-    assert "renewvan/battery/290/temperature_c" not in pairs
+    assert "renewvan/entity/battery/290/temperature_c" not in pairs
 
 
 def test_each_battery_gets_its_own_id_and_probe_is_per_battery():
     pairs = dict(map_batteries(fx.BATTERIES_TWO_BANKS))
-    assert pairs["renewvan/battery/290/temperature_c"] == 21.5
-    assert pairs["renewvan/battery/512/soc_pct"] == 55.0
-    assert "renewvan/battery/512/temperature_c" not in pairs
+    assert pairs["renewvan/entity/battery/290/temperature_c"] == 21.5
+    assert pairs["renewvan/entity/battery/512/soc_pct"] == 55.0
+    assert "renewvan/entity/battery/512/temperature_c" not in pairs
 
 
 def test_battery_state_fields_are_never_published():
@@ -65,23 +65,23 @@ def test_empty_batteries_array_maps_to_nothing():
 
 def test_charge_state_fans_out_to_every_known_battery_id():
     pairs = dict(map_charge_state(fx.SYSTEM_STATE_BULK, ["290", "512"]))
-    assert pairs["renewvan/battery/290/charge_state"] == "bulk"
-    assert pairs["renewvan/battery/512/charge_state"] == "bulk"
+    assert pairs["renewvan/entity/battery/290/charge_state"] == "bulk"
+    assert pairs["renewvan/entity/battery/512/charge_state"] == "bulk"
 
 
 def test_charge_state_high_code():
     pairs = dict(map_charge_state(fx.SYSTEM_STATE_SCHEDULED_RECHARGE, ["290"]))
-    assert pairs["renewvan/battery/290/charge_state"] == "scheduled_recharge"
+    assert pairs["renewvan/entity/battery/290/charge_state"] == "scheduled_recharge"
 
 
 def test_charge_state_unrecognized_code_is_unknown():
     pairs = dict(map_charge_state(fx.SYSTEM_STATE_UNRECOGNIZED_CODE, ["290"]))
-    assert pairs["renewvan/battery/290/charge_state"] == "unknown"
+    assert pairs["renewvan/entity/battery/290/charge_state"] == "unknown"
 
 
 def test_charge_state_null_clears_the_retained_topic():
     assert map_charge_state(fx.SYSTEM_STATE_NULL, ["290"]) == [
-        ("renewvan/battery/290/charge_state", None)
+        ("renewvan/entity/battery/290/charge_state", None)
     ]
 
 
@@ -110,13 +110,13 @@ def test_split_service_topic_rejects_other_portals_and_non_instances():
 
 def test_solar_power_and_voltages_map_under_instance_id():
     assert map_service_message("solarcharger", "291", "Yield/Power", fx.SOLAR_YIELD_POWER) == [
-        ("renewvan/solar/291/power_w", 14.0)
+        ("renewvan/entity/solar/291/power_w", 14.0)
     ]
     assert map_service_message("solarcharger", "291", "Pv/V", fx.SOLAR_PV_VOLTAGE) == [
-        ("renewvan/solar/291/pv_voltage_v", 47.529998779296875)
+        ("renewvan/entity/solar/291/pv_voltage_v", 47.529998779296875)
     ]
     assert map_service_message("solarcharger", "291", "Dc/0/Voltage", fx.SOLAR_BATTERY_VOLTAGE) == [
-        ("renewvan/solar/291/battery_voltage_v", 13.4399995803833)
+        ("renewvan/entity/solar/291/battery_voltage_v", 13.4399995803833)
     ]
 
 
@@ -124,7 +124,7 @@ def test_solar_yield_today_converts_kwh_to_wh():
     [(topic, value)] = map_service_message(
         "solarcharger", "291", "History/Daily/0/Yield", fx.SOLAR_YIELD_TODAY_KWH
     )
-    assert topic == "renewvan/solar/291/yield_today_wh"
+    assert topic == "renewvan/entity/solar/291/yield_today_wh"
     assert value == 412.0
 
 
@@ -139,19 +139,19 @@ def test_solar_yield_today_has_no_float_noise():
 
 def test_solar_state_maps_to_charge_state():
     assert map_service_message("solarcharger", "291", "State", fx.SOLAR_STATE_BULK) == [
-        ("renewvan/solar/291/charge_state", "bulk")
+        ("renewvan/entity/solar/291/charge_state", "bulk")
     ]
 
 
 def test_solar_unrecognized_state_is_unknown():
     assert map_service_message("solarcharger", "291", "State", {"value": 9999}) == [
-        ("renewvan/solar/291/charge_state", "unknown")
+        ("renewvan/entity/solar/291/charge_state", "unknown")
     ]
 
 
 def test_solar_null_value_clears_the_retained_topic():
     assert map_service_message("solarcharger", "291", "Pv/V", {"value": None}) == [
-        ("renewvan/solar/291/pv_voltage_v", None)
+        ("renewvan/entity/solar/291/pv_voltage_v", None)
     ]
 
 
@@ -160,32 +160,32 @@ def test_solar_null_value_clears_the_retained_topic():
 
 def test_alternator_voltage_publishes_charger_voltage_and_source():
     pairs = dict(map_service_message("alternator", "288", "Dc/0/Voltage", fx.ALTERNATOR_VOLTAGE))
-    assert pairs["renewvan/charger/288/voltage_v"] == 13.390000343322754
-    assert pairs["renewvan/charger/288/source"] == "alternator"
+    assert pairs["renewvan/entity/charger/288/voltage_v"] == 13.390000343322754
+    assert pairs["renewvan/entity/charger/288/source"] == "alternator"
 
 
 def test_alternator_input_voltage():
     assert map_service_message("alternator", "288", "Dc/In/V", fx.ALTERNATOR_INPUT_VOLTAGE) == [
-        ("renewvan/charger/288/input_voltage_v", 12.539999961853027)
+        ("renewvan/entity/charger/288/input_voltage_v", 12.539999961853027)
     ]
 
 
 def test_mains_charger_service_is_source_ac():
     pairs = dict(map_service_message("charger", "10", "Dc/0/Voltage", {"value": 14.4}))
-    assert pairs["renewvan/charger/10/voltage_v"] == 14.4
-    assert pairs["renewvan/charger/10/source"] == "ac"
+    assert pairs["renewvan/entity/charger/10/voltage_v"] == 14.4
+    assert pairs["renewvan/entity/charger/10/source"] == "ac"
 
 
 def test_charger_current_does_not_republish_source():
     # `source` rides with voltage only, so it is not re-sent on every
     # current update.
     pairs = map_service_message("alternator", "288", "Dc/0/Current", {"value": 18.2})
-    assert pairs == [("renewvan/charger/288/current_a", 18.2)]
+    assert pairs == [("renewvan/entity/charger/288/current_a", 18.2)]
 
 
 def test_alternator_output_power():
     assert map_service_message("alternator", "288", "Dc/0/Power", fx.ALTERNATOR_POWER) == [
-        ("renewvan/charger/288/power_w", 243.0)
+        ("renewvan/entity/charger/288/power_w", 243.0)
     ]
 
 
@@ -202,7 +202,7 @@ def test_mains_charger_has_no_power_path():
 def test_mains_charger_extended_state_codes(code, stage):
     # Phoenix/BlueSmart chargers report these beyond the basic 0-7 stages.
     assert map_service_message("charger", "10", "State", {"value": code}) == [
-        ("renewvan/charger/10/charge_state", stage)
+        ("renewvan/entity/charger/10/charge_state", stage)
     ]
 
 
@@ -212,18 +212,18 @@ def test_mains_charger_extended_state_codes(code, stage):
 def test_time_since_full_charge_maps_to_battery_extra():
     assert map_service_message(
         "battery", "290", "History/TimeSinceLastFullCharge", fx.TIME_SINCE_FULL_CHARGE
-    ) == [("renewvan/battery/290/time_since_full_charge_s", 168723)]
+    ) == [("renewvan/entity/battery/290/time_since_full_charge_s", 168723)]
 
 
 def test_time_to_go_maps_when_meaningful():
     assert map_service_message("battery", "290", "TimeToGo", fx.TIME_TO_GO) == [
-        ("renewvan/battery/290/time_to_go_s", 98400.0)
+        ("renewvan/entity/battery/290/time_to_go_s", 98400.0)
     ]
 
 
 def test_time_to_go_null_clears_the_topic():
     # Venus sends null when the device has no estimate; clear the retained topic.
-    cleared = [("renewvan/battery/290/time_to_go_s", None)]
+    cleared = [("renewvan/entity/battery/290/time_to_go_s", None)]
     assert map_service_message("battery", "290", "TimeToGo", fx.TIME_TO_GO_NULL) == cleared
 
 
@@ -231,14 +231,14 @@ def test_time_to_go_passes_venus_ten_day_cap_through():
     # Venus caps its estimate at ~864000 s and shows it as `9d 23h`; the hub reports the
     # same value rather than hiding it, so consumers match the Venus screen.
     assert map_service_message("battery", "290", "TimeToGo", fx.TIME_TO_GO_SENTINEL) == [
-        ("renewvan/battery/290/time_to_go_s", 863999.9375)
+        ("renewvan/entity/battery/290/time_to_go_s", 863999.9375)
     ]
 
 
 # --- battery fuel gauge -> capacity_ah / remaining_ah ------------------------
 
-CAPACITY_TOPIC = "renewvan/battery/290/capacity_ah"
-REMAINING_TOPIC = "renewvan/battery/290/remaining_ah"
+CAPACITY_TOPIC = "renewvan/entity/battery/290/capacity_ah"
+REMAINING_TOPIC = "renewvan/entity/battery/290/remaining_ah"
 
 
 def test_fuel_gauge_publishes_capacity_and_remaining_from_consumed_ah():
@@ -294,8 +294,8 @@ def test_fuel_gauge_skips_a_service_that_reports_installed_capacity():
     gauge = BatteryFuelGauge()
     gauge.handle("battery", "512", "Capacity", {"value": 250.0})
     assert gauge.handle("battery", "512", "InstalledCapacity", {"value": 280.0}) == [
-        ("renewvan/battery/512/capacity_ah", None),
-        ("renewvan/battery/512/remaining_ah", None),
+        ("renewvan/entity/battery/512/capacity_ah", None),
+        ("renewvan/entity/battery/512/remaining_ah", None),
     ]
     assert gauge.handle("battery", "512", "Capacity", {"value": 250.0}) == []
     assert gauge.handle("battery", "512", "ConsumedAmphours", {"value": -30.0}) == []
@@ -325,10 +325,10 @@ def test_fuel_gauge_ignores_other_services_and_paths():
 def test_bms_scalars_map_straight_through(path, prop, value):
     payload = {"value": value}
     assert map_service_message("battery", "512", path, payload) == [
-        (f"renewvan/battery/512/{prop}", value)
+        (f"renewvan/entity/battery/512/{prop}", value)
     ]
     assert map_service_message("battery", "512", path, {"value": None}) == [
-        (f"renewvan/battery/512/{prop}", None)
+        (f"renewvan/entity/battery/512/{prop}", None)
     ]
 
 
@@ -336,27 +336,27 @@ def test_bms_scalars_come_from_the_fixture_unchanged():
     published = {}
     for path, payload in fx.BMS_FORMAT_1.items():
         published.update(map_service_message("battery", "512", path, payload))
-    assert published["renewvan/battery/512/charge_voltage_limit_v"] == 14.2
-    assert published["renewvan/battery/512/cell_voltage_max_v"] == 3.335
-    assert published["renewvan/battery/512/cell_voltage_min_v"] == 3.329
-    assert published["renewvan/battery/512/cell_voltage_delta_v"] == 0.006
+    assert published["renewvan/entity/battery/512/charge_voltage_limit_v"] == 14.2
+    assert published["renewvan/entity/battery/512/cell_voltage_max_v"] == 3.335
+    assert published["renewvan/entity/battery/512/cell_voltage_min_v"] == 3.329
+    assert published["renewvan/entity/battery/512/cell_voltage_delta_v"] == 0.006
     # Cell ids, the sum and the probe names have no schema property.
     assert not any("cell_id" in t or "sum" in t for t in published)
 
 
 def test_allow_flags_publish_booleans_and_unknown_is_false():
     assert map_service_message("battery", "512", "Io/AllowToCharge", {"value": 1}) == [
-        ("renewvan/battery/512/allow_charge", True)
+        ("renewvan/entity/battery/512/allow_charge", True)
     ]
     # Venus reads an unknown FET state as 0 (it never sends null): published as false.
     assert map_service_message("battery", "512", "Io/AllowToDischarge", {"value": 0}) == [
-        ("renewvan/battery/512/allow_discharge", False)
+        ("renewvan/entity/battery/512/allow_discharge", False)
     ]
 
 
 def test_allow_flag_null_clears_and_junk_publishes_nothing():
     assert map_service_message("battery", "512", "Io/AllowToCharge", {"value": None}) == [
-        ("renewvan/battery/512/allow_charge", None)
+        ("renewvan/entity/battery/512/allow_charge", None)
     ]
     assert map_service_message("battery", "512", "Io/AllowToCharge", {"value": 7}) == []
     assert map_service_message("battery", "512", "Io/AllowToCharge", {"value": "on"}) == []
@@ -378,7 +378,7 @@ def test_unmapped_service_or_path_maps_to_nothing():
 
 # --- Solar daily history -> `yield_history_wh` (docs/adr/0009) -----------
 
-HISTORY_TOPIC = "renewvan/solar/291/yield_history_wh"
+HISTORY_TOPIC = "renewvan/entity/solar/291/yield_history_wh"
 
 
 def _record(history, messages, instance="291"):
@@ -497,8 +497,8 @@ def test_solar_history_keeps_controllers_apart():
         instance="292",
     )
     flushed = dict(history.flush())
-    assert set(flushed) == {HISTORY_TOPIC, "renewvan/solar/292/yield_history_wh"}
-    assert flushed["renewvan/solar/292/yield_history_wh"] == [500.0]
+    assert set(flushed) == {HISTORY_TOPIC, "renewvan/entity/solar/292/yield_history_wh"}
+    assert flushed["renewvan/entity/solar/292/yield_history_wh"] == [500.0]
     assert len(flushed[HISTORY_TOPIC]) == 31
 
 
@@ -515,7 +515,7 @@ def test_solar_yield_today_still_maps_from_the_captured_slot_zero():
     [(topic, value)] = map_service_message(
         "solarcharger", "291", "History/Daily/0/Yield", fx.SOLAR_YIELD_HISTORY_KWH[0]
     )
-    assert (topic, value) == ("renewvan/solar/291/yield_today_wh", 210.0)
+    assert (topic, value) == ("renewvan/entity/solar/291/yield_today_wh", 210.0)
 
 
 def test_solar_history_stalled_rollover_burst_waits_instead_of_mixing_old_and_new():
@@ -571,8 +571,8 @@ def test_first_sight_of_an_instance_names_its_driver():
     identity = InstanceIdentity()
     pairs = map_batteries(fx.BATTERIES_TWO_BANKS)
     assert identity.driver_pairs(pairs) == [
-        ("renewvan/battery/290/driver", "venus"),
-        ("renewvan/battery/512/driver", "venus"),
+        ("renewvan/entity/battery/290/driver", "venus"),
+        ("renewvan/entity/battery/512/driver", "venus"),
     ]
 
 
@@ -582,19 +582,19 @@ def test_driver_is_published_once_per_instance_not_per_message():
     identity.driver_pairs(pairs)
     assert identity.driver_pairs(pairs) == []
     # another property of the same instance is not a new instance
-    assert identity.driver_pairs([("renewvan/battery/290/charge_state", "bulk")]) == []
+    assert identity.driver_pairs([("renewvan/entity/battery/290/charge_state", "bulk")]) == []
 
 
 def test_each_entity_type_gets_its_driver():
     identity = InstanceIdentity()
     pairs = [
-        ("renewvan/solar/291/power_w", 14.0),
-        ("renewvan/charger/289/voltage_v", 13.2),
-        ("renewvan/charger/289/source", "ac"),
+        ("renewvan/entity/solar/291/power_w", 14.0),
+        ("renewvan/entity/charger/289/voltage_v", 13.2),
+        ("renewvan/entity/charger/289/source", "ac"),
     ]
     assert identity.driver_pairs(pairs) == [
-        ("renewvan/solar/291/driver", "venus"),
-        ("renewvan/charger/289/driver", "venus"),
+        ("renewvan/entity/solar/291/driver", "venus"),
+        ("renewvan/entity/charger/289/driver", "venus"),
     ]
 
 
@@ -605,14 +605,14 @@ def _label(identity: InstanceIdentity, service: str, instance: str, path: str, v
 def test_custom_name_is_the_instance_name():
     identity = InstanceIdentity()
     assert _label(identity, "battery", "290", "CustomName", "Van") == [
-        ("renewvan/battery/290/name", "Van")
+        ("renewvan/entity/battery/290/name", "Van")
     ]
 
 
 def test_product_name_is_the_name_when_there_is_no_custom_name():
     identity = InstanceIdentity()
     assert _label(identity, "solarcharger", "291", "ProductName", "SmartSolar MPPT") == [
-        ("renewvan/solar/291/name", "SmartSolar MPPT")
+        ("renewvan/entity/solar/291/name", "SmartSolar MPPT")
     ]
 
 
@@ -637,7 +637,7 @@ def test_name_is_cleared_when_venus_stops_providing_a_label():
     identity = InstanceIdentity()
     _label(identity, "battery", "290", "CustomName", "Van")
     assert _label(identity, "battery", "290", "CustomName", None) == [
-        ("renewvan/battery/290/name", None)
+        ("renewvan/entity/battery/290/name", None)
     ]
 
 
@@ -646,14 +646,14 @@ def test_name_falls_back_to_product_name_when_custom_name_is_removed():
     _label(identity, "battery", "290", "ProductName", "SmartShunt")
     _label(identity, "battery", "290", "CustomName", "Van")
     assert _label(identity, "battery", "290", "CustomName", None) == [
-        ("renewvan/battery/290/name", "SmartShunt")
+        ("renewvan/entity/battery/290/name", "SmartShunt")
     ]
 
 
 def test_a_stale_retained_name_is_cleared_by_the_first_null_label():
     identity = InstanceIdentity()
     assert _label(identity, "battery", "290", "ProductName", None) == [
-        ("renewvan/battery/290/name", None)
+        ("renewvan/entity/battery/290/name", None)
     ]
 
 
@@ -668,17 +668,17 @@ def test_unchanged_label_is_not_republished_on_keepalive_resend():
 def test_non_string_label_is_not_a_name():
     identity = InstanceIdentity()
     assert _label(identity, "battery", "290", "CustomName", 5) == [
-        ("renewvan/battery/290/name", None)
+        ("renewvan/entity/battery/290/name", None)
     ]
 
 
 def test_alternator_and_charger_labels_name_charger_instances():
     identity = InstanceIdentity()
     assert _label(identity, "alternator", "277", "CustomName", "Orion") == [
-        ("renewvan/charger/277/name", "Orion")
+        ("renewvan/entity/charger/277/name", "Orion")
     ]
     assert _label(identity, "charger", "289", "CustomName", "Blue Smart") == [
-        ("renewvan/charger/289/name", "Blue Smart")
+        ("renewvan/entity/charger/289/name", "Blue Smart")
     ]
 
 
@@ -721,7 +721,7 @@ def test_bms_format_1_publishes_every_array():
 def test_bms_topics_are_under_the_instance():
     bms = BatteryBms()
     bms.handle("battery", BMS_ID, "Voltages/Cell1", {"value": 3.3})
-    assert bms.flush() == [("renewvan/battery/512/cell_voltages_v", [3.3])]
+    assert bms.flush() == [("renewvan/entity/battery/512/cell_voltages_v", [3.3])]
 
 
 def test_bms_format_2_has_voltages_and_no_balancing():
@@ -834,8 +834,8 @@ def test_bms_instances_are_kept_apart():
     bms.handle("battery", "512", "Voltages/Cell1", {"value": 3.3})
     bms.handle("battery", "513", "Voltages/Cell1", {"value": 3.4})
     assert dict(bms.flush()) == {
-        "renewvan/battery/512/cell_voltages_v": [3.3],
-        "renewvan/battery/513/cell_voltages_v": [3.4],
+        "renewvan/entity/battery/512/cell_voltages_v": [3.3],
+        "renewvan/entity/battery/513/cell_voltages_v": [3.4],
     }
 
 
@@ -843,9 +843,9 @@ def test_bms_array_that_loses_all_its_data_is_cleared():
     bms, _ = _bms(fx.BMS_FORMAT_1)
     nulls = {path: {"value": None} for path in fx.BMS_FORMAT_1}
     assert dict(_pairs(bms, nulls)) == {
-        "renewvan/battery/512/cell_voltages_v": None,
-        "renewvan/battery/512/cell_balancing": None,
-        "renewvan/battery/512/temperatures_c": None,
+        "renewvan/entity/battery/512/cell_voltages_v": None,
+        "renewvan/entity/battery/512/cell_balancing": None,
+        "renewvan/entity/battery/512/temperatures_c": None,
     }
 
 

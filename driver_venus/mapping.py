@@ -133,7 +133,7 @@ _STATE_ENTITY: dict[str, str] = {
 }
 
 
-# This driver's key: its repo name minus `driver-`, equal to `renewvan/venus/info`.
+# This driver's key: its repo name minus `driver-`, the `renewvan/driver/venus/info` segment.
 DRIVER_KEY = "venus"
 
 # Venus service class -> the entity its instances are published as, for the
@@ -153,7 +153,7 @@ _UNPUBLISHED = object()
 
 
 def entity_topic(entity: str, entity_id: str, prop: str) -> str:
-    return f"renewvan/{entity}/{entity_id}/{prop}"
+    return f"renewvan/entity/{entity}/{entity_id}/{prop}"
 
 
 _DAILY_YIELD_PATH = re.compile(r"History/Daily/(\d+)/Yield")
@@ -632,7 +632,7 @@ class InstanceIdentity:
         """`driver` pairs for instances in `pairs` not seen before."""
         results: list[tuple[str, object]] = []
         for topic, _ in pairs:
-            _, entity, entity_id, _ = topic.split("/", 3)
+            _, _, entity, entity_id, _ = topic.split("/", 4)
             if (entity, entity_id) not in self._seen:
                 self._seen.add((entity, entity_id))
                 results.append((entity_topic(entity, entity_id, "driver"), DRIVER_KEY))

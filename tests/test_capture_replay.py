@@ -31,10 +31,10 @@ def _replay_charger() -> dict[str, object]:
 def test_ip22_capture_publishes_only_schema_fields():
     published = _replay_charger()
     assert published == {
-        "renewvan/charger/289/voltage_v": 13.279999732971191,
-        "renewvan/charger/289/source": "ac",
-        "renewvan/charger/289/current_a": 30.0,
-        "renewvan/charger/289/charge_state": "bulk",
+        "renewvan/entity/charger/289/voltage_v": 13.279999732971191,
+        "renewvan/entity/charger/289/source": "ac",
+        "renewvan/entity/charger/289/current_a": 30.0,
+        "renewvan/entity/charger/289/charge_state": "bulk",
     }
 
 
@@ -47,8 +47,8 @@ def test_smartshunt_capture_publishes_its_fuel_gauge():
             published.update(gauge.handle(*parsed, payload))
     # Capacity 314.0, ConsumedAmphours -16.4 at a reported SoC of 95.5.
     assert published == {
-        "renewvan/battery/290/capacity_ah": 314.0,
-        "renewvan/battery/290/remaining_ah": 297.6,
+        "renewvan/entity/battery/290/capacity_ah": 314.0,
+        "renewvan/entity/battery/290/remaining_ah": 297.6,
     }
 
 
@@ -60,7 +60,7 @@ def test_capture_names_each_instance_from_its_custom_name():
         if parsed is not None:
             names.update(identity.label_pairs(*parsed, payload))
     assert names == {
-        "renewvan/battery/290/name": "Van",
-        "renewvan/charger/289/name": "Van Blue Smart",
-        "renewvan/solar/291/name": "Van",
+        "renewvan/entity/battery/290/name": "Van",
+        "renewvan/entity/charger/289/name": "Van Blue Smart",
+        "renewvan/entity/solar/291/name": "Van",
     }

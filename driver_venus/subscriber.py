@@ -101,8 +101,8 @@ class Subscriber:
         if msg.topic == self._batteries_topic:
             pairs = map_batteries(payload)
             for topic, _ in pairs:
-                # renewvan/battery/<id>/<prop>
-                self._battery_ids.add(topic.split("/")[2])
+                # renewvan/entity/battery/<id>/<prop>
+                self._battery_ids.add(topic.split("/")[3])
         elif msg.topic == self._system_state_topic:
             pairs = map_charge_state(payload, sorted(self._battery_ids))
         else:
