@@ -11,10 +11,9 @@ REPO_MANIFEST = json.loads((Path(__file__).resolve().parent.parent / "manifest.j
 MANIFEST = {
     "driver": "venus",
     "product": "Test product",
-    "source": "Test source",
     "publishes": ["battery", "solar", "charger"],
     "manufacturer": "Acme",
-    "homepage": "https://example.com/driver",
+    "source": "https://example.com/driver",
 }
 
 
