@@ -193,7 +193,7 @@ values. Contract: `hub`'s `schema/driver-info.schema.json` (decision record:
 `driver` (`venus`, the topic key, same as `renewvan/driver/venus/health`), `product`,
 `source`, `publishes` (`battery`, `solar`, `charger`: one driver, three entity
 types, which is how the dashboard attributes instances that do not name their `driver` to this driver) and
-optional `manufacturer` / `homepage`. `version` and `board_serial` are
+optional `manufacturer`. `version` and `board_serial` are
 **forbidden** in it. The image build copies it beside the module
 (`driver_venus/manifest.json`); the driver reads that copy first and falls back to
 the repo-root file for a checkout run.
